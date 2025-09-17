@@ -10,6 +10,8 @@ from flask import Flask, render_template, request, jsonify
 import os
 import sys
 import sqlite3
+import tkinter as tk
+from tkinter import filedialog
 
 # 添加当前目录到系统路径
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -61,6 +63,36 @@ def get_tools():
                 'last_used': tool[6]
             })
         return jsonify({'success': True, 'data': tools_list})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)})
+
+@app.route('/api/tools/<int:tool_id>', methods=['GET'])
+def get_tool(tool_id):
+    """获取单个工具详情"""
+    try:
+        conn = sqlite3.connect(db_manager.db_path)
+        cursor = conn.cursor()
+        cursor.execute('''
+            SELECT id, name, path, description, version, usage_count, last_used
+            FROM tools
+            WHERE id = ?
+        ''', (tool_id,))
+        tool = cursor.fetchone()
+        conn.close()
+        
+        if tool:
+            tool_data = {
+                'id': tool[0],
+                'name': tool[1],
+                'path': tool[2],
+                'description': tool[3],
+                'version': tool[4],
+                'usage_count': tool[5],
+                'last_used': tool[6]
+            }
+            return jsonify({'success': True, 'data': tool_data})
+        else:
+            return jsonify({'success': False, 'error': '工具不存在'})
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)})
 
@@ -137,6 +169,32 @@ def get_directories():
             })
         
         return jsonify({'success': True, 'data': directories_list})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)})
+
+@app.route('/api/directories/<int:directory_id>', methods=['GET'])
+def get_directory(directory_id):
+    """获取单个目录详情"""
+    try:
+        conn = sqlite3.connect(db_manager.db_path)
+        cursor = conn.cursor()
+        cursor.execute('''
+            SELECT id, path, description
+            FROM directories
+            WHERE id = ?
+        ''', (directory_id,))
+        directory = cursor.fetchone()
+        conn.close()
+        
+        if directory:
+            directory_data = {
+                'id': directory[0],
+                'path': directory[1],
+                'description': directory[2]
+            }
+            return jsonify({'success': True, 'data': directory_data})
+        else:
+            return jsonify({'success': False, 'error': '目录不存在'})
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)})
 
@@ -230,6 +288,50 @@ def delete_command(command_id):
         conn.close()
         
         return jsonify({'success': True, 'message': '命令删除成功'})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)})
+
+@app.route('/api/select-directory', methods=['POST'])
+def select_directory():
+    """选择目录路径"""
+    try:
+        # 创建一个隐藏的tkinter窗口用于选择目录
+        root = tk.Tk()
+        root.withdraw()  # 隐藏主窗口
+        root.attributes('-topmost', True)  # 置于顶层
+        
+        # 打开目录选择对话框
+        directory_path = filedialog.askdirectory(title="选择目录")
+        
+        # 销毁窗口
+        root.destroy()
+        
+        if directory_path:
+            return jsonify({'success': True, 'path': directory_path})
+        else:
+            return jsonify({'success': False, 'message': '未选择目录'})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)})
+
+@app.route('/api/select-file', methods=['POST'])
+def select_file():
+    """选择文件路径"""
+    try:
+        # 创建一个隐藏的tkinter窗口用于选择文件
+        root = tk.Tk()
+        root.withdraw()  # 隐藏主窗口
+        root.attributes('-topmost', True)  # 置于顶层
+        
+        # 打开文件选择对话框
+        file_path = filedialog.askopenfilename(title="选择文件")
+        
+        # 销毁窗口
+        root.destroy()
+        
+        if file_path:
+            return jsonify({'success': True, 'path': file_path})
+        else:
+            return jsonify({'success': False, 'message': '未选择文件'})
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)})
 

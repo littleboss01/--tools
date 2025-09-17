@@ -89,72 +89,78 @@ class ToolManager:
         display_directories(directories)
         
         # 获取目录选择
-        dir_choice = input("请输入目录序号或输入新目录路径: ").strip()
         selected_directory = None
         directory_id = None
         
-        if dir_choice.isdigit():
-            # 按序号选择
-            index = int(dir_choice) - 1
-            if 0 <= index < len(directories):
-                selected_directory = directories[index]
-                directory_id = selected_directory[0]
-            else:
-                print("无效的序号!")
-                return
-        else:
-            # 使用输入的路径
-            if os.path.exists(dir_choice):
-                selected_directory = (None, dir_choice, "")
-                # 添加到目录表
-                self.db_manager.add_directory(dir_choice)
-                # 获取目录ID
-                import sqlite3
-                conn = sqlite3.connect('tools.db')
-                cursor = conn.cursor()
-                cursor.execute('SELECT id FROM directories WHERE path = ?', (dir_choice,))
-                result = cursor.fetchone()
-                if result:
-                    directory_id = result[0]
-                conn.close()
-            else:
-                # 如果目录不存在，询问用户是否创建
-                create_dir = input(f"目录 '{dir_choice}' 不存在，是否创建? (y/N): ").strip().lower()
-                if create_dir == 'y':
-                    try:
-                        os.makedirs(dir_choice, exist_ok=True)
-                        selected_directory = (None, dir_choice, "")
-                        # 添加到目录表
-                        self.db_manager.add_directory(dir_choice)
-                        # 获取目录ID
-                        import sqlite3
-                        conn = sqlite3.connect('tools.db')
-                        cursor = conn.cursor()
-                        cursor.execute('SELECT id FROM directories WHERE path = ?', (dir_choice,))
-                        result = cursor.fetchone()
-                        if result:
-                            directory_id = result[0]
-                        conn.close()
-                        print(f"目录 '{dir_choice}' 创建成功!")
-                    except Exception as e:
-                        print(f"创建目录失败: {e}")
-                        return
+        while selected_directory is None:
+            dir_choice = input("请输入目录序号或输入新目录路径: ").strip()
+            
+            if dir_choice.isdigit():
+                # 按序号选择
+                index = int(dir_choice) - 1
+                if 0 <= index < len(directories):
+                    selected_directory = directories[index]
+                    directory_id = selected_directory[0]
                 else:
-                    # 使用当前目录
-                    current_dir = os.getcwd()
-                    selected_directory = (None, current_dir, "当前目录")
+                    print("无效的序号!")
+                    # 询问是否重新输入
+                    retry = input("是否重新输入? (y/N): ").strip().lower()
+                    if retry != 'y':
+                        break
+            else:
+                # 使用输入的路径
+                if os.path.exists(dir_choice):
+                    selected_directory = (None, dir_choice, "")
                     # 添加到目录表
-                    self.db_manager.add_directory(current_dir)
+                    self.db_manager.add_directory(dir_choice)
                     # 获取目录ID
                     import sqlite3
                     conn = sqlite3.connect('tools.db')
                     cursor = conn.cursor()
-                    cursor.execute('SELECT id FROM directories WHERE path = ?', (current_dir,))
+                    cursor.execute('SELECT id FROM directories WHERE path = ?', (dir_choice,))
                     result = cursor.fetchone()
                     if result:
                         directory_id = result[0]
                     conn.close()
-                    print(f"使用当前目录: {current_dir}")
+                else:
+                    # 如果目录不存在，询问用户是否创建
+                    create_dir = input(f"目录 '{dir_choice}' 不存在，是否创建? (y/N): ").strip().lower()
+                    if create_dir == 'y':
+                        try:
+                            os.makedirs(dir_choice, exist_ok=True)
+                            selected_directory = (None, dir_choice, "")
+                            # 添加到目录表
+                            self.db_manager.add_directory(dir_choice)
+                            # 获取目录ID
+                            import sqlite3
+                            conn = sqlite3.connect('tools.db')
+                            cursor = conn.cursor()
+                            cursor.execute('SELECT id FROM directories WHERE path = ?', (dir_choice,))
+                            result = cursor.fetchone()
+                            if result:
+                                directory_id = result[0]
+                            conn.close()
+                            print(f"目录 '{dir_choice}' 创建成功!")
+                        except Exception as e:
+                            print(f"创建目录失败: {e}")
+                            return
+                    else:
+                        # 使用当前目录
+                        current_dir = os.getcwd()
+                        selected_directory = (None, current_dir, "当前目录")
+                        # 添加到目录表
+                        self.db_manager.add_directory(current_dir)
+                        # 获取目录ID
+                        import sqlite3
+                        conn = sqlite3.connect('tools.db')
+                        cursor = conn.cursor()
+                        cursor.execute('SELECT id FROM directories WHERE path = ?', (current_dir,))
+                        result = cursor.fetchone()
+                        if result:
+                            directory_id = result[0]
+                        conn.close()
+                        print(f"使用当前目录: {current_dir}")
+                        break
         
         if selected_directory:
             self.handle_directory_selection(tool_id, directory_id, selected_directory, path)
@@ -165,19 +171,27 @@ class ToolManager:
         print(f"\n已选择目录: {dir_path}")
         
         # 获取最近的命令
+        commands = []
         if directory_id:
             commands = self.db_manager.get_recent_commands(tool_id, directory_id, 10)
             display_commands(commands)
         
         # 获取命令输入
-        cmd_input = input(f"请输入要执行的命令 (默认使用工具路径 '{tool_path}'): ").strip()
+        cmd_input = input(f"请输入要执行的命令序号或自定义命令 (默认使用工具路径 '{tool_path}'): ").strip()
         
+        command = tool_path  # 默认命令
         if cmd_input:
-            # 执行自定义命令
-            command = cmd_input
-        else:
-            # 使用工具路径作为命令
-            command = tool_path
+            if cmd_input.isdigit():
+                # 按序号选择历史命令
+                index = int(cmd_input) - 1
+                if 0 <= index < len(commands):
+                    command = commands[index][1]  # commands[index][1] 是命令文本
+                else:
+                    print("无效的命令序号，使用自定义命令")
+                    command =  cmd_input
+            else:
+                # 使用自定义命令
+                command =  cmd_input
         
         # 记录命令
         if directory_id:
@@ -187,7 +201,7 @@ class ToolManager:
         confirm = input(f"确认执行命令 '{command}' 在目录 '{dir_path}'? (y/N): ").strip().lower()
         if confirm == 'y':
             print(f"正在执行命令: {command}")
-            self.executor.execute_command(command, dir_path)
+            self.executor.execute_command(tool_path+" "+command, dir_path)
             
             # 询问是否继续
             continue_choice = input("\n按回车键继续，输入 'q' 退出: ").strip().lower()
