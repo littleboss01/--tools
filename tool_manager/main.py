@@ -188,10 +188,10 @@ class ToolManager:
                     command = commands[index][1]  # commands[index][1] 是命令文本
                 else:
                     print("无效的命令序号，使用自定义命令")
-                    command =  cmd_input
+                    command = cmd_input
             else:
                 # 使用自定义命令
-                command =  cmd_input
+                command = cmd_input
         
         # 记录命令
         if directory_id:
@@ -201,7 +201,12 @@ class ToolManager:
         confirm = input(f"确认执行命令 '{command}' 在目录 '{dir_path}'? (y/N): ").strip().lower()
         if confirm == 'y':
             print(f"正在执行命令: {command}")
-            self.executor.execute_command(tool_path+" "+command, dir_path)
+            success, output = self.executor.execute_command(tool_path+" "+command, dir_path)
+            
+            # 显示执行结果
+            if output:
+                print("命令输出:")
+                print(output)
             
             # 询问是否继续
             continue_choice = input("\n按回车键继续，输入 'q' 退出: ").strip().lower()

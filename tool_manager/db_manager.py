@@ -137,13 +137,34 @@ class DatabaseManager:
         return directories
 
     def add_command(self, tool_id, directory_id, command):
-        """添加命令记录"""
+        """添加命令记录，去重相同命令"""
         conn = sqlite3.connect(self.db_path)
         cursor = conn.cursor()
+        
+        # 检查是否已存在相同的命令记录（相同tool_id, directory_id, command）
         cursor.execute('''
-            INSERT INTO commands (tool_id, directory_id, command)
-            VALUES (?, ?, ?)
+            SELECT id FROM commands 
+            WHERE tool_id = ? AND directory_id = ? AND command = ?
+            ORDER BY executed_at DESC
+            LIMIT 1
         ''', (tool_id, directory_id, command))
+        
+        existing_command = cursor.fetchone()
+        
+        if existing_command:
+            # 如果存在相同的命令，更新执行时间而不是插入新记录
+            cursor.execute('''
+                UPDATE commands 
+                SET executed_at = CURRENT_TIMESTAMP 
+                WHERE id = ?
+            ''', (existing_command[0],))
+        else:
+            # 如果不存在相同的命令，插入新记录
+            cursor.execute('''
+                INSERT INTO commands (tool_id, directory_id, command)
+                VALUES (?, ?, ?)
+            ''', (tool_id, directory_id, command))
+        
         conn.commit()
         conn.close()
 
