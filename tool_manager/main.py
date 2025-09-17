@@ -3,6 +3,7 @@
 
 import os
 import sys
+import webbrowser
 from .db_manager import DatabaseManager
 from .command_executor import CommandExecutor
 from .display import display_tools, display_directories, display_commands
@@ -25,6 +26,32 @@ class ToolManager:
             self.db_manager.add_tool("Dir", "dir", "Windows目录列表", "Windows")
             self.db_manager.add_tool("Echo", "echo", "显示消息", "Windows")
 
+    def get_recent_command_info(self):
+        """获取最近命令的信息"""
+        try:
+            import sqlite3
+            conn = sqlite3.connect(self.db_manager.db_path)
+            cursor = conn.cursor()
+            cursor.execute('''
+                SELECT c.command, t.name as tool_name
+                FROM commands c
+                JOIN tools t ON c.tool_id = t.id
+                ORDER BY c.executed_at DESC
+                LIMIT 1
+            ''')
+            result = cursor.fetchone()
+            conn.close()
+            
+            if result:
+                command, tool_name = result
+                # 截取命令的前20个字符，避免显示过长
+                short_command = command[:20] + "..." if len(command) > 20 else command
+                return f"{tool_name} {short_command}"
+            else:
+                return "无历史命令"
+        except Exception as e:
+            return "获取命令失败"
+
     def run(self):
         """运行工具管理器主循环"""
         while True:
@@ -36,10 +63,30 @@ class ToolManager:
             tools = self.db_manager.get_recent_tools(10)
             display_tools(tools)
             
+            # 获取最近命令信息
+            recent_command_info = self.get_recent_command_info()
+            
+            # 显示额外选项
+            print("\n额外选项:")
+            print(f"r - 直接运行最近一条命令: {recent_command_info}")
+            print("w - 启动Web服务并打开浏览器")
+            
             # 获取用户输入
             user_input = input("请输入工具序号或搜索关键词 (输入 'q' 退出): ").strip()
             
-            if user_input.lower() == 'q':
+            # 如果没有输入，默认选择第一个工具
+            if not user_input:
+                user_input = "1"
+                print("未输入内容，使用默认选项: 1")
+            
+            # 处理额外选项
+            if user_input.lower() == 'r':
+                self.run_recent_command()
+                continue
+            elif user_input.lower() == 'w':
+                self.start_web_service()
+                continue
+            elif user_input.lower() == 'q':
                 print("再见!")
                 break
             
@@ -94,6 +141,30 @@ class ToolManager:
         
         while selected_directory is None:
             dir_choice = input("请输入目录序号或输入新目录路径: ").strip()
+            
+            # 如果没有输入，默认选择第一个目录或当前目录
+            if not dir_choice:
+                if directories:
+                    selected_directory = directories[0]  # 选择第一个目录
+                    directory_id = selected_directory[0]
+                    print("未输入内容，使用默认选项: 第一个目录")
+                else:
+                    # 使用当前目录
+                    current_dir = os.getcwd()
+                    selected_directory = (None, current_dir, "当前目录")
+                    # 添加到目录表
+                    self.db_manager.add_directory(current_dir)
+                    # 获取目录ID
+                    import sqlite3
+                    conn = sqlite3.connect('tools.db')
+                    cursor = conn.cursor()
+                    cursor.execute('SELECT id FROM directories WHERE path = ?', (current_dir,))
+                    result = cursor.fetchone()
+                    if result:
+                        directory_id = result[0]
+                    conn.close()
+                    print(f"未输入内容，使用当前目录: {current_dir}")
+                break
             
             if dir_choice.isdigit():
                 # 按序号选择
@@ -199,6 +270,11 @@ class ToolManager:
         
         # 确认执行
         confirm = input(f"确认执行命令 '{command}' 在目录 '{dir_path}'? (y/N): ").strip().lower()
+        # 如果没有输入，默认选择'y'
+        if not confirm:
+            confirm = 'y'
+            print("未输入内容，使用默认选项: y")
+        
         if confirm == 'y':
             print(f"正在执行命令: {command}")
             success, output = self.executor.execute_command(tool_path+" "+command, dir_path)
@@ -210,8 +286,82 @@ class ToolManager:
             
             # 询问是否继续
             continue_choice = input("\n按回车键继续，输入 'q' 退出: ").strip().lower()
+            # 如果没有输入，默认选择继续
+            if not continue_choice:
+                continue_choice = ''
+                print("未输入内容，使用默认选项: 继续")
+            
             if continue_choice == 'q':
                 print("再见!")
                 sys.exit(0)
         else:
             print("命令未执行")
+
+    def run_recent_command(self):
+        """直接运行最近一条命令"""
+        # 获取最近的命令记录
+        import sqlite3
+        conn = sqlite3.connect(self.db_manager.db_path)
+        cursor = conn.cursor()
+        cursor.execute('''
+            SELECT c.command, t.path, d.path as dir_path, t.name as tool_name
+            FROM commands c
+            JOIN tools t ON c.tool_id = t.id
+            JOIN directories d ON c.directory_id = d.id
+            ORDER BY c.executed_at DESC
+            LIMIT 1
+        ''')
+        result = cursor.fetchone()
+        conn.close()
+        
+        if result:
+            command, tool_path, dir_path, tool_name = result
+            print(f"\n最近命令详情:")
+            print(f"工具: {tool_name}")
+            print(f"目录: {dir_path}")
+            print(f"命令: {command}")
+            
+            # 确认执行
+            confirm = input("确认执行最近的命令? (y/N): ").strip().lower()
+            if confirm == 'y' or (not confirm):  # 默认选择y
+                print(f"正在执行命令: {tool_path} {command}")
+                success, output = self.executor.execute_command(tool_path + " " + command, dir_path)
+                
+                # 显示执行结果
+                if output:
+                    print("命令输出:")
+                    print(output)
+                
+                print("\n命令执行完成!")
+            else:
+                print("命令未执行")
+        else:
+            print("没有找到最近的命令记录")
+
+    def start_web_service(self):
+        """启动Web服务并打开浏览器"""
+        try:
+            print("\n正在启动Web服务...")
+            # 导入web_app模块
+            import web_app
+            
+            # 在新线程中启动Web服务
+            import threading
+            web_thread = threading.Thread(target=lambda: web_app.app.run(host='127.0.0.1', port=5000, debug=False, use_reloader=False))
+            web_thread.daemon = True
+            web_thread.start()
+            
+            # 等待服务启动
+            import time
+            time.sleep(2)
+            
+            # 打开默认浏览器
+            print("正在打开浏览器...")
+            webbrowser.open('http://127.0.0.1:5000')
+            
+            print("Web服务已启动，浏览器已打开!")
+            print("请在浏览器中访问 http://127.0.0.1:5000")
+            print("按回车键返回主菜单...")
+            input()
+        except Exception as e:
+            print(f"启动Web服务时出错: {e}")

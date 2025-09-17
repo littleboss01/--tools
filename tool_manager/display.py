@@ -15,8 +15,8 @@ def display_tools(tools):
         last_used_str = last_used.split()[0] if last_used else "从未"
         # 简洁的显示格式
         print(f"{i:2d}. {name:<12} v{version:<6} ({usage_count:2d}次,{last_used_str})")
-        if description and description != name:
-            print(f"    {description}")
+        # if description and description != name:
+        #     print(f"    {description}")
 
 
 def display_directories(directories):
