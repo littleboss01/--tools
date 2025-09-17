@@ -15,15 +15,29 @@
 常用tools/
 ├── tool_manager/              # 工具管理器包
 │   ├── __init__.py           # 包初始化文件
+│   ├── __main__.py           # 包主入口
 │   ├── db_manager.py         # 数据库管理模块
 │   ├── command_executor.py   # 命令执行模块
 │   ├── display.py            # 显示模块
 │   └── main.py               # 主程序模块
-├── run_tool_manager.py       # 启动脚本
-├── tool_manager_simple.py    # 简化版工具管理器
+├── templates/                # Web界面模板
+│   ├── index.html           # 主页
+│   ├── tools.html           # 工具管理页面
+│   ├── directories.html     # 目录管理页面
+│   └── commands.html        # 命令管理页面
+├── static/                   # Web静态资源
+│   ├── css/                 # CSS样式文件
+│   │   └── style.css       # 自定义样式
+│   └── js/                  # JavaScript文件
+│       ├── tools.js        # 工具管理脚本
+│       ├── directories.js   # 目录管理脚本
+│       └── commands.js     # 命令管理脚本
+├── run_tool_manager.py       # 命令行启动脚本
+├── web_app.py                # Web应用主文件
+├── start_tool_manager.bat    # 命令行启动批处理文件
+├── start_web_app.bat         # Web界面启动批处理文件
 ├── tool_manager.py           # 原始版本工具管理器
-├── start_tool_manager.bat    # Windows启动批处理文件
-└── README.md                 # 说明文档
+└── tool_manager_simple.py    # 简化版本工具管理器
 ```
 
 ## 数据库结构
@@ -80,7 +94,9 @@
 
 ## 使用方法
 
-### 启动工具
+### 命令行界面
+
+#### 启动工具
 
 在命令行中运行：
 
@@ -90,7 +106,7 @@ python run_tool_manager.py
 
 或者在Windows上双击 [start_tool_manager.bat](file:///d:/project/python/%E5%B8%B8%E7%94%A8tools/start_tool_manager.bat)
 
-### 主要功能
+#### 主要功能
 
 1. **查看最近使用的工具**
    - 启动后会自动显示最近使用的10个工具
@@ -109,6 +125,27 @@ python run_tool_manager.py
    - 显示在该目录下执行过的最近命令
    - 输入新命令执行
    - 按回车使用工具默认路径作为命令
+
+### Web界面
+
+#### 启动Web界面
+
+在命令行中运行：
+
+```bash
+python web_app.py
+```
+
+或者在Windows上双击 [start_web_app.bat](file:///d:/project/python/%E5%B8%B8%E7%94%A8tools/start_web_app.bat)
+
+启动后在浏览器中访问：http://127.0.0.1:5000
+
+#### Web界面功能
+
+1. **主页** - 提供系统概览和导航
+2. **工具管理** - 添加、编辑、删除工具信息
+3. **目录管理** - 管理常用工作目录
+4. **命令管理** - 查看和清理命令历史
 
 ### 示例操作流程
 

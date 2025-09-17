@@ -1,0 +1,40 @@
+/* 自定义样式 */
+body {
+    font-family: "Microsoft YaHei", Arial, sans-serif;
+}
+
+.navbar-brand {
+    font-weight: bold;
+}
+
+.card {
+    box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+    border: 1px solid rgba(0, 0, 0, 0.125);
+}
+
+.table th {
+    border-top: none;
+}
+
+.btn {
+    border-radius: 0.25rem;
+}
+
+.form-control {
+    border-radius: 0.25rem;
+}
+
+.table-responsive {
+    overflow-x: auto;
+}
+
+/* 响应式优化 */
+@media (max-width: 768px) {
+    .table-responsive {
+        font-size: 0.875rem;
+    }
+    
+    .card-body .row > div {
+        margin-bottom: 10px;
+    }
+}
