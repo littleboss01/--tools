@@ -1,5 +1,7 @@
 # 常用工具管理器使用说明
 
+[English Version](README_EN.md)
+
 ## 简介
 
 常用工具管理器是一个基于Python和SQLite3的命令行工具，用于管理常用工具及其使用记录。它可以：
